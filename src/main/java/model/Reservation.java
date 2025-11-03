@@ -8,7 +8,7 @@ import java.sql.Date;
 import java.sql.Time;
 
 /**
- *
+ * 
  * @author Administrator
  */
 public class Reservation {

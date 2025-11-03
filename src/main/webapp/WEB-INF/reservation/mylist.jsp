@@ -28,26 +28,36 @@
         <!-- Quick Add -->
         <div class="px-4">
             <div class="row g-2">
-                <form class="col-12" method="post" action="<c:url value='/reservation'/>">
+                <form class="col-12" method="post" action="<c:url value='/reservation'/>" id="bookingForm">
                     <input type="hidden" name="action" value="add"/>
                     <input type="hidden" name="customerId" value="${requestScope.customerId}"/>
 
                     <div class="row g-2">
                         <div class="col-6 col-md-2">
-                            <label class="form-label">Table ID</label>
-                            <input type="number" name="tableId" class="form-control" required>
+                            <label class="form-label">Party Size</label>
+                            <input type="number" name="partySize" id="partySize" min="1" class="form-control" required onchange="filterTables()">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label">Table</label>
+                            <select name="tableId" id="tableSelect" class="form-control" required>
+                                <option value="">-- Select Table --</option>
+                                <c:forEach var="table" items="${requestScope.availableTables}">
+                                    <c:if test="${table.status == 'Available'}">
+                                        <option value="${table.id}" data-capacity="${table.capacity}">
+                                            ${table.number} (Capacity: ${table.capacity})
+                                        </option>
+                                    </c:if>
+                                </c:forEach>
+                            </select>
+                            <small class="text-muted" id="tableHint"></small>
                         </div>
                         <div class="col-6 col-md-3">
                             <label class="form-label">Date</label>
-                            <input type="date" name="reservationDate" class="form-control" required>
-                        </div>
-                        <div class="col-6 col-md-3">
-                            <label class="form-label">Time</label>
-                            <input type="time" name="reservationTime" class="form-control" required>
+                            <input type="date" name="reservationDate" class="form-control" required min="${pageContext.request.servletContext.getAttribute('today')}">
                         </div>
                         <div class="col-6 col-md-2">
-                            <label class="form-label">Party Size</label>
-                            <input type="number" name="partySize" min="1" class="form-control" required>
+                            <label class="form-label">Time</label>
+                            <input type="time" name="reservationTime" class="form-control" required>
                         </div>
                         <div class="col-12 col-md-2 d-grid">
                             <label class="form-label opacity-0">.</label>
@@ -200,6 +210,57 @@
             var modal = new bootstrap.Modal(document.getElementById('cancelPopup'));
             modal.show();
         }
+
+        // Filter tables based on party size
+        function filterTables() {
+            const partySize = parseInt(document.getElementById('partySize').value) || 0;
+            const tableSelect = document.getElementById('tableSelect');
+            const hint = document.getElementById('tableHint');
+            
+            if (partySize <= 0) {
+                // Show all available tables if no party size specified
+                Array.from(tableSelect.options).forEach(option => {
+                    if (option.value !== '') {
+                        option.style.display = '';
+                    }
+                });
+                hint.textContent = '';
+                return;
+            }
+
+            let availableCount = 0;
+            Array.from(tableSelect.options).forEach(option => {
+                if (option.value === '') {
+                    return; // Skip the default option
+                }
+                const capacity = parseInt(option.dataset.capacity) || 0;
+                if (capacity >= partySize) {
+                    option.style.display = '';
+                    availableCount++;
+                } else {
+                    option.style.display = 'none';
+                }
+            });
+
+            if (availableCount === 0) {
+                hint.textContent = 'No tables available for this party size. Please select a smaller party size.';
+                hint.className = 'text-danger';
+            } else {
+                hint.textContent = availableCount + ' table(s) available';
+                hint.className = 'text-success';
+            }
+        }
+
+        // Set minimum date to today
+        document.addEventListener('DOMContentLoaded', function() {
+            const today = new Date().toISOString().split('T')[0];
+            const dateInput = document.querySelector('input[name="reservationDate"]');
+            if (dateInput) {
+                dateInput.setAttribute('min', today);
+            }
+            // Initialize filter on page load
+            filterTables();
+        });
     </script>
 
     <%@include file="/WEB-INF/include/footerDashboard.jsp" %>
